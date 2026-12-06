@@ -1024,14 +1024,15 @@ namespace hyperspace {
 
     /**
      * @brief Process notification callback implementation for cleanup on exit
-     * @param ParentId Parent process ID
+     * @param Process Process being created or terminated
      * @param ProcessId Process ID that created/terminated
-     * @param Create TRUE for process creation, FALSE for termination
+     * @param CreateInfo Non-null for creation, null for termination
      *
      * Handles process termination events to trigger automatic cleanup
      * of hyperspace resources when the target process exits.
      */
-    auto process_notify_callback_impl(HANDLE ParentId, HANDLE ProcessId, BOOLEAN Create) -> void {
+    auto process_notify_callback_impl(PEPROCESS Process, HANDLE ProcessId,
+                                      PPS_CREATE_NOTIFY_INFO CreateInfo) -> void {
       if (InterlockedCompareExchange(reinterpret_cast<LONG*>(&globals::ctx.initialized), FALSE,
                                      TRUE) != TRUE) {
         return;
@@ -1043,7 +1044,7 @@ namespace hyperspace {
       }
 
       // only handle process termination
-      if (Create) {
+      if (CreateInfo) {
         log("INFO", "target process %d created", HandleToUlong(ProcessId));
         return;
       }
